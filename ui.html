@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Windscribe Local Combination Tester</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --panel: #161b22;
+    --panel2: #1c222b;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --accent: #3b82f6;
+    --accent-hover: #2563eb;
+    --ok: #22c55e;
+    --warn: #f59e0b;
+    --bad: #ef4444;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-size: 14px; line-height: 1.45;
+  }
+  .wrap { max-width: 1380px; margin: 0 auto; padding: 18px 20px 40px; }
+  header { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .title { display: flex; align-items: center; gap: 10px; }
+  .title h1 { margin: 0; font-size: 20px; font-weight: 700; }
+  .pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+    border-radius: 999px; font-size: 12px; font-weight: 600;
+    background: var(--panel2); border: 1px solid var(--border); color: var(--muted);
+  }
+  .pill.ok { color: #86efac; border-color: rgba(34,197,94,.4); background: rgba(34,197,94,.12); }
+  .pill.warn { color: #fde68a; border-color: rgba(245,158,11,.4); background: rgba(245,158,11,.12); }
+  .pill.bad { color: #fca5a5; border-color: rgba(239,68,68,.4); background: rgba(239,68,68,.12); }
+  .banner {
+    background: rgba(245,158,11,.12); border: 1px solid rgba(245,158,11,.35);
+    color: #fde68a; padding: 10px 14px; border-radius: var(--radius);
+    margin-bottom: 16px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+  }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 16px; }
+  .card h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 960px) { .grid-2 { grid-template-columns: 1fr; } }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  button {
+    background: var(--panel2); color: var(--text); border: 1px solid var(--border);
+    padding: 7px 13px; border-radius: 7px; font-size: 13px; font-weight: 600;
+    cursor: pointer; transition: background .12s, border-color .12s;
+  }
+  button:hover:not(:disabled) { background: #262e3a; border-color: #4b5563; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button.primary:hover:not(:disabled) { background: var(--accent-hover); }
+  button.success { background: #15803d; border-color: #16a34a; color: #fff; }
+  button.success:hover:not(:disabled) { background: #166534; }
+  button.danger { background: #991b1b; border-color: #dc2626; color: #fff; }
+  button.danger:hover:not(:disabled) { background: #7f1d1d; }
+  button.tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+  input[type="text"], input[type="number"], select {
+    background: var(--bg); color: var(--text); border: 1px solid var(--border);
+    border-radius: 6px; padding: 6px 10px; font-size: 13px;
+  }
+  .scroll-box { max-height: 185px; overflow-y: auto; border: 1px solid var(--border); border-radius: 7px; padding: 8px; background: var(--bg); }
+  .chk-item { display: flex; align-items: center; gap: 7px; padding: 3px 4px; border-radius: 5px; cursor: pointer; font-size: 13px; }
+  .chk-item:hover { background: var(--panel2); }
+  .proto-block { border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; background: var(--bg); margin-bottom: 8px; }
+  .proto-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; font-weight: 600; }
+  .port-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .port-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 7px; border-radius: 5px; border: 1px solid var(--border); background: var(--panel); font-size: 12px; cursor: pointer; }
+  .progress-track { height: 12px; background: var(--bg); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; margin: 10px 0; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, #3b82f6, #22c55e); width: 0%; transition: width .25s ease; }
+  .stats { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+  .stat { background: var(--bg); border: 1px solid var(--border); border-radius: 7px; padding: 7px 12px; min-width: 110px; }
+  .stat .k { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .stat .v { font-size: 18px; font-weight: 700; margin-top: 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 8px 9px; border-bottom: 1px solid var(--border); text-align: left; }
+  th { position: sticky; top: 0; background: var(--panel2); color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; cursor: pointer; user-select: none; }
+  tr:hover td { background: rgba(255,255,255,.025); }
+  .tbl-wrap { max-height: 440px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; }
+  .badge { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; }
+  .b-WORKING { background: rgba(34,197,94,.18); color: #86efac; }
+  .b-INTERFERENCE { background: rgba(245,158,11,.18); color: #fde68a; }
+  .b-CONNECTED_NO_INTERNET { background: rgba(168,85,247,.2); color: #d8b4fe; }
+  .b-TIMEOUT { background: rgba(139,148,158,.2); color: #cbd5e1; }
+  .b-FAILED { background: rgba(239,68,68,.18); color: #fca5a5; }
+  .log-box { background: #090c10; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; height: 210px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; white-space: pre-wrap; color: #c9d1d9; }
+  .muted { color: var(--muted); font-size: 12px; }
+  .toast { position: fixed; bottom: 18px; right: 18px; background: var(--panel2); border: 1px solid var(--accent); color: var(--text); padding: 10px 14px; border-radius: 8px; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,.45); display: none; z-index: 99; max-width: 440px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="title">
+      <h1>Windscribe Local Combination Tester</h1>
+      <span id="wsStatusPill" class="pill">Loading...</span>
+      <span id="backupPill" class="pill warn" style="display:none">Backup Active</span>
+    </div>
+    <div class="row">
+      <button onclick="refreshBootstrap()">Refresh</button>
+      <button onclick="verifySettings()">Verify Settings</button>
+      <button class="danger" onclick="restoreOriginal()">Restore Original Settings</button>
+    </div>
+  </header>
+
+  <div class="banner">
+    <div>
+      <strong>Offline Mode Ready:</strong> Turn <strong>OFF v2rayN</strong> right before clicking <strong>Start Scan</strong>.
+      This app runs 100% locally and automatically restores your original Windscribe settings on stop or completion.
+      <div id="hintText" class="muted" style="margin-top:6px;"></div>
+    </div>
+    <span id="curSettingsSummary" class="muted"></span>
+  </div>
+
+  <div class="card">
+    <h2>
+      <span>Scan Configuration</span>
+      <div class="row">
+        <button id="btnPresetQuick" class="tab active" onclick="applyPreset('quick')">Iran Quick Scan</button>
+        <button id="btnPresetFull" class="tab" onclick="applyPreset('full')">Full Exhaustive Scan</button>
+        <button id="btnPresetCustom" class="tab" onclick="applyPreset('custom')">Custom</button>
+      </div>
+    </h2>
+
+    <div class="grid-2">
+      <div>
+        <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+          <strong>Locations</strong>
+          <input id="locSearch" type="text" placeholder="Search city / nickname (e.g. Jardin)..." oninput="renderLocations()" style="width:240px;">
+        </div>
+        <div id="locList" class="scroll-box"></div>
+        <div class="muted" style="margin-top:5px;" id="locSelectedHint"></div>
+
+        <div style="margin-top:14px;">
+          <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+            <strong>Anti-Censorship Modes &amp; AmneziaWG Presets</strong>
+            <div class="row">
+              <button type="button" onclick="selectPresetGroup('iran')" style="padding:3px 8px;font-size:12px;">Iran Only</button>
+              <button type="button" onclick="selectPresetGroup('all')" style="padding:3px 8px;font-size:12px;">All</button>
+              <button type="button" onclick="selectPresetGroup('none')" style="padding:3px 8px;font-size:12px;">None</button>
+            </div>
+          </div>
+          <div class="row" style="margin-bottom:8px;">
+            <label class="chk-item"><input type="checkbox" id="modeDisabled" checked onchange="markCustomAndPreview()"> Tweaks: Disabled</label>
+            <label class="chk-item"><input type="checkbox" id="modeAuto" checked onchange="markCustomAndPreview()"> Tweaks: Auto</label>
+            <label class="chk-item"><input type="checkbox" id="modeEnabled" checked onchange="markCustomAndPreview()"> Tweaks: Enabled (Presets below)</label>
+          </div>
+          <div id="presetList" class="scroll-box" style="max-height:155px;"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="row" style="justify-content:space-between; margin-bottom:6px;">
+          <strong>Protocols &amp; Ports</strong>
+          <div class="row">
+            <button type="button" onclick="selectAllPorts(true)" style="padding:3px 8px;font-size:12px;">All Ports</button>
+            <button type="button" onclick="selectAllPorts(false)" style="padding:3px 8px;font-size:12px;">Clear</button>
+          </div>
+        </div>
+        <div id="protoContainer" style="max-height:275px; overflow-y:auto; padding-right:4px;"></div>
+
+        <div class="row" style="margin-top:12px; gap:14px;">
+          <label>
+            <span class="muted">Circumvent Censorship:</span><br>
+            <select id="ccMode" onchange="updatePreview()">
+              <option value="off">Off only (faster)</option>
+              <option value="on">On only</option>
+              <option value="both">Both Off &amp; On (2x)</option>
+            </select>
+          </label>
+          <label>
+            <span class="muted">Connect Timeout (s):</span><br>
+            <input id="timeoutInput" type="number" min="8" max="60" value="18" style="width:85px;">
+          </label>
+          <label style="flex:1; min-width:200px;">
+            <span class="muted">Extra Verification URLs (comma-separated, optional):</span><br>
+            <input id="extraUrlsInput" type="text" value="" placeholder="https://x.com, https://www.youtube.com, https://api.telegram.org" style="width:100%;">
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="row" style="justify-content:space-between; margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+      <div>
+        <strong id="previewText">Calculating combinations...</strong>
+        <div class="muted">Grouped by anti-censorship profile so Windscribe restarts only once per profile. IKEv2 is auto-deduplicated.</div>
+      </div>
+      <div class="row">
+        <button id="btnStart" class="primary" onclick="startScan()">Start Scan</button>
+        <button id="btnPause" onclick="pauseScan()" disabled>Pause</button>
+        <button id="btnResume" class="success" onclick="resumeScan()" disabled>Resume</button>
+        <button id="btnStop" class="danger" onclick="stopScan()" disabled>Stop &amp; Restore</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span>Live Progress</span><span id="runStatePill" class="pill">Idle</span></h2>
+    <div id="currentComboText" class="muted">Ready to scan.</div>
+    <div class="progress-track"><div id="progressFill" class="progress-fill"></div></div>
+    <div class="stats">
+      <div class="stat"><div class="k">Tested</div><div class="v" id="stTested">0 / 0</div></div>
+      <div class="stat"><div class="k">Working</div><div class="v" style="color:var(--ok)" id="stWorking">0</div></div>
+      <div class="stat"><div class="k">Interference</div><div class="v" style="color:var(--warn)" id="stInterf">0</div></div>
+      <div class="stat"><div class="k">Timeout / Fail</div><div class="v" style="color:var(--bad)" id="stFailed">0</div></div>
+      <div class="stat"><div class="k">Restarts</div><div class="v" id="stRestarts">0 / 0</div></div>
+      <div class="stat"><div class="k">Elapsed / ETA</div><div class="v" style="font-size:15px" id="stTime">0s / -</div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>
+      <span>Results</span>
+      <div class="row">
+        <button id="fltAll" class="tab active" onclick="setFilter('all')">All</button>
+        <button id="fltWorking" class="tab" onclick="setFilter('working')">Working Only</button>
+        <button id="fltFailed" class="tab" onclick="setFilter('failed')">Failed / Timeout</button>
+        <input id="resSearch" type="text" placeholder="Filter results..." oninput="renderResults()" style="width:170px;">
+        <button onclick="exportCsv()">Export CSV</button>
+      </div>
+    </h2>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortBy('status')">Status</th>
+            <th onclick="sortBy('location_target')">Location</th>
+            <th onclick="sortBy('protocol')">Protocol:Port</th>
+            <th onclick="sortBy('protocol_tweaks_name')">Tweaks</th>
+            <th onclick="sortBy('amneziawg_preset')">AmneziaWG Preset</th>
+            <th onclick="sortBy('circumvent_censorship')">CC</th>
+            <th onclick="sortBy('connect_time_s')">Connect</th>
+            <th onclick="sortBy('latency_ms')">Latency</th>
+            <th>VPN IP</th>
+            <th>Details / Error</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody id="resultsBody">
+          <tr><td colspan="11" class="muted" style="text-align:center;padding:24px;">No results yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span>Live Log</span></h2>
+    <div id="logBox" class="log-box"></div>
+  </div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const IRAN_QUICK_PROTOS = ["wireguard", "stealth", "wstunnel", "tcp", "udp"];
+const IRAN_QUICK_PORTS = [443, 80, 53, 587, 8443, 8080, 123];
+let BOOT = { locations: [], ports: {}, presets: [], status: {}, settings: null, has_active_backup: false };
+let selectedLocations = new Set(["Jardin"]);
+let selectedProtoPorts = {};
+let selectedPresets = new Set();
+let currentFilter = "all";
+let sortField = "latency_ms";
+let sortAsc = true;
+let lastResults = [];
+let lastLogLen = 0;
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, function(c) {
+    return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c];
+  });
+}
+function showToast(msg) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(function() { t.style.display = "none"; }, 4200);
+}
+async function api(path, method, body) {
+  method = method || "GET";
+  const opts = { method: method, headers: {} };
+  if (body !== undefined && body !== null) {
+    opts.headers["Content-Type"] = "application/json";
+    opts.body = JSON.stringify(body);
+  }
+  const resp = await fetch(path, opts);
+  const data = await resp.json();
+  if (!resp.ok) throw new Error(data.error || ("HTTP " + resp.status));
+  return data;
+}
+function fmtTime(sec) {
+  if (sec === null || sec === undefined) return "-";
+  sec = Math.max(0, Math.round(sec));
+  const m = Math.floor(sec / 60), s = sec % 60;
+  return m > 0 ? (m + "m " + s + "s") : (s + "s");
+}
+async function refreshBootstrap() {
+  try {
+    BOOT = await api("/api/bootstrap");
+    const st = BOOT.status || {};
+    const pill = document.getElementById("wsStatusPill");
+    if (st.is_logged_in) {
+      pill.className = "pill ok";
+      pill.textContent = (st.connection || "Logged in") + " | FW: " + (st.firewall || "?");
+    } else {
+      pill.className = "pill bad";
+      pill.textContent = st.login || "Windscribe unavailable";
+    }
+    document.getElementById("backupPill").style.display = BOOT.has_active_backup ? "inline-flex" : "none";
+    if (BOOT.settings) {
+      const s = BOOT.settings;
+      document.getElementById("curSettingsSummary").textContent =
+        "Current: CC=" + (s.isAPIAntiCensorship ? "On" : "Off") + " | Tweaks=" + s.protocolTweaksMethodName + " | Preset=" + (s.amneziawgPreset || "(none)");
+    }
+    document.getElementById("hintText").textContent = BOOT.hint || BOOT.settings_error || "";
+    if (Object.keys(selectedProtoPorts).length === 0) { applyPreset("quick"); }
+    else { renderLocations(); renderProtos(); renderPresets(); updatePreview(); }
+  } catch (e) { showToast("Bootstrap error: " + e.message); }
+}
+function setPresetTab(name) {
+  ["quick", "full", "custom"].forEach(function(k) {
+    const el = document.getElementById("btnPreset" + k[0].toUpperCase() + k.slice(1));
+    if (el) el.classList.toggle("active", k === name);
+  });
+}
+function applyPreset(name) {
+  setPresetTab(name);
+  if (name === "quick") {
+    selectedProtoPorts = {};
+    IRAN_QUICK_PROTOS.forEach(function(proto) {
+      const avail = BOOT.ports[proto] || [];
+      const chosen = IRAN_QUICK_PORTS.filter(function(p) { return avail.indexOf(p) >= 0; });
+      selectedProtoPorts[proto] = new Set(chosen.length ? chosen : avail.slice(0, 1));
+    });
+    document.getElementById("modeDisabled").checked = true;
+    document.getElementById("modeAuto").checked = true;
+    document.getElementById("modeEnabled").checked = true;
+    selectPresetGroup("iran", false);
+    document.getElementById("ccMode").value = "off";
+  } else if (name === "full") {
+    selectedProtoPorts = {};
+    Object.keys(BOOT.ports || {}).forEach(function(proto) {
+      selectedProtoPorts[proto] = new Set(BOOT.ports[proto] || []);
+    });
+    document.getElementById("modeDisabled").checked = true;
+    document.getElementById("modeAuto").checked = true;
+    document.getElementById("modeEnabled").checked = true;
+    selectPresetGroup("all", false);
+  }
+  renderLocations(); renderProtos(); renderPresets(); updatePreview();
+}
+function markCustomAndPreview() { setPresetTab("custom"); updatePreview(); }
+function selectPresetGroup(which, switchTab) {
+  if (switchTab === undefined) switchTab = true;
+  selectedPresets = new Set();
+  const all = BOOT.presets || [];
+  if (which === "all") { all.forEach(function(p) { selectedPresets.add(p); }); }
+  else if (which === "iran") {
+    all.forEach(function(p) {
+      const low = p.toLowerCase();
+      if (low.indexOf("iran") >= 0 || low.startsWith("h -") || low.startsWith("i -") || low.startsWith("j -")) selectedPresets.add(p);
+    });
+    if (selectedPresets.size === 0) all.slice(0, 3).forEach(function(p) { selectedPresets.add(p); });
+  }
+  if (switchTab) setPresetTab("custom");
+  renderPresets(); updatePreview();
+}
+function selectAllPorts(checked) {
+  setPresetTab("custom");
+  Object.keys(BOOT.ports || {}).forEach(function(proto) {
+    selectedProtoPorts[proto] = checked ? new Set(BOOT.ports[proto] || []) : new Set();
+  });
+  renderProtos(); updatePreview();
+}
+function renderLocations() {
+  const q = (document.getElementById("locSearch").value || "").trim().toLowerCase();
+  const box = document.getElementById("locList");
+  const locs = (BOOT.locations || []).filter(function(l) {
+    return !q || l.display_name.toLowerCase().indexOf(q) >= 0 || l.connect_target.toLowerCase().indexOf(q) >= 0;
+  });
+  locs.sort(function(a, b) { return (selectedLocations.has(b.connect_target) ? 1 : 0) - (selectedLocations.has(a.connect_target) ? 1 : 0); });
+  box.innerHTML = locs.slice(0, 80).map(function(l) {
+    const chk = selectedLocations.has(l.connect_target) ? "checked" : "";
+    return '<label class="chk-item"><input type="checkbox" ' + chk + ' data-loc="' + esc(l.connect_target) + '" onchange="toggleLoc(this.dataset.loc, this.checked)"> <span>' + esc(l.display_name) + "</span></label>";
+  }).join("") || '<div class="muted">No locations found.</div>';
+  document.getElementById("locSelectedHint").textContent = "Selected: " + (Array.from(selectedLocations).join(", ") || "(none)");
+}
+function toggleLoc(target, on) {
+  if (on) selectedLocations.add(target); else selectedLocations.delete(target);
+  document.getElementById("locSelectedHint").textContent = "Selected: " + (Array.from(selectedLocations).join(", ") || "(none)");
+  updatePreview();
+}
+function renderProtos() {
+  const box = document.getElementById("protoContainer");
+  box.innerHTML = Object.keys(BOOT.ports || {}).map(function(proto) {
+    const avail = BOOT.ports[proto] || [];
+    const cur = selectedProtoPorts[proto] || new Set();
+    const allOn = avail.length > 0 && avail.every(function(p) { return cur.has(p); });
+    const chips = avail.map(function(p) {
+      const chk = cur.has(p) ? "checked" : "";
+      return '<label class="port-chip"><input type="checkbox" ' + chk + ' onchange="togglePort(\'' + proto + '\', ' + p + ', this.checked)"> ' + p + "</label>";
+    }).join("");
+    return '<div class="proto-block"><div class="proto-head"><label class="chk-item" style="padding:0;"><input type="checkbox" ' + (allOn ? "checked" : "") + ' onchange="toggleProtoAll(\'' + proto + '\', this.checked)"> ' + proto.toUpperCase() + '</label><span class="muted">' + cur.size + "/" + avail.length + ' ports</span></div><div class="port-chips">' + (chips || '<span class="muted">No ports</span>') + "</div></div>";
+  }).join("");
+}
+function togglePort(proto, port, on) {
+  setPresetTab("custom");
+  if (!selectedProtoPorts[proto]) selectedProtoPorts[proto] = new Set();
+  if (on) selectedProtoPorts[proto].add(port); else selectedProtoPorts[proto].delete(port);
+  renderProtos(); updatePreview();
+}
+function toggleProtoAll(proto, on) {
+  setPresetTab("custom");
+  selectedProtoPorts[proto] = on ? new Set(BOOT.ports[proto] || []) : new Set();
+  renderProtos(); updatePreview();
+}
+function renderPresets() {
+  const box = document.getElementById("presetList");
+  box.innerHTML = (BOOT.presets || []).map(function(p) {
+    const chk = selectedPresets.has(p) ? "checked" : "";
+    return '<label class="chk-item"><input type="checkbox" ' + chk + ' data-preset="' + esc(p) + '" onchange="togglePreset(this.dataset.preset, this.checked)"> <span>' + esc(p) + "</span></label>";
+  }).join("") || '<div class="muted">No AmneziaWG presets cached yet. Open Windscribe while online, wait for it to finish loading, then click Refresh. Disabled and Auto modes can still be tested.</div>';
+}
+function togglePreset(name, on) {
+  setPresetTab("custom");
+  if (on) selectedPresets.add(name); else selectedPresets.delete(name);
+  updatePreview();
+}
+function buildScanPayload() {
+  const protoPorts = {};
+  Object.keys(selectedProtoPorts).forEach(function(proto) {
+    const arr = Array.from(selectedProtoPorts[proto]);
+    if (arr.length) protoPorts[proto] = arr;
+  });
+  const ccMode = document.getElementById("ccMode").value;
+  const ccVals = ccMode === "both" ? [false, true] : (ccMode === "on" ? [true] : [false]);
+  const extraUrls = (document.getElementById("extraUrlsInput").value || "").split(",").map(function(s) { return s.trim(); }).filter(Boolean);
+  return {
+    locations: Array.from(selectedLocations),
+    protocol_ports: protoPorts,
+    include_disabled: document.getElementById("modeDisabled").checked,
+    include_auto: document.getElementById("modeAuto").checked,
+    include_enabled: document.getElementById("modeEnabled").checked,
+    presets: Array.from(selectedPresets),
+    circumvent_values: ccVals,
+    connect_timeout_s: parseFloat(document.getElementById("timeoutInput").value || "18"),
+    extra_urls: extraUrls
+  };
+}
+async function updatePreview() {
+  try {
+    const d = await api("/api/scan/preview", "POST", buildScanPayload());
+    document.getElementById("previewText").textContent = "Planned: " + d.total_combos + " combinations | " + d.restart_count + " Windscribe restart(s)";
+  } catch (e) { document.getElementById("previewText").textContent = "Invalid selection: " + e.message; }
+}
+async function startScan() {
+  try {
+    const d = await api("/api/scan/start", "POST", buildScanPayload());
+    showToast("Scan started (" + d.total_combos + " combinations, " + d.restart_count + " restarts)");
+    pollState();
+  } catch (e) { showToast("Start failed: " + e.message); }
+}
+async function pauseScan() { await api("/api/scan/pause", "POST"); pollState(); }
+async function resumeScan() { await api("/api/scan/resume", "POST"); pollState(); }
+async function stopScan() { await api("/api/scan/stop", "POST"); showToast("Stopping scan & restoring settings..."); pollState(); }
+async function verifySettings() {
+  try {
+    const d = await api("/api/verify-settings", "POST");
+    showToast("VERIFY OK! Exact byte-for-byte match (" + d.decryptedBytes + "B). Tweaks=" + d.protocolTweaksMethodName + ", Preset=" + (d.amneziawgPreset || "(none)"));
+  } catch (e) { showToast("Verify failed: " + e.message); }
+}
+async function restoreOriginal() {
+  if (!confirm("Restore your original backed-up Windscribe engineSettings and restart Windscribe?")) return;
+  try {
+    await api("/api/restore", "POST");
+    showToast("Original Windscribe settings restored.");
+    refreshBootstrap();
+  } catch (e) { showToast("Restore failed: " + e.message); }
+}
+async function applyAndConnect(idx) {
+  const r = lastResults[idx]; if (!r) return;
+  showToast("Applying " + r.location_target + " " + r.protocol + ":" + r.port + "...");
+  try {
+    const d = await api("/api/apply", "POST", {
+      location_target: r.location_target, protocol: r.protocol, port: r.port,
+      circumvent_censorship: r.circumvent_censorship, protocol_tweaks_method: r.protocol_tweaks_method,
+      amneziawg_preset: r.amneziawg_preset
+    });
+    showToast("Apply & Connect: " + d.status + " (IP: " + (d.vpn_ip || "-") + ", Latency: " + (d.latency_ms != null ? d.latency_ms : "-") + "ms)");
+    refreshBootstrap();
+  } catch (e) { showToast("Apply failed: " + e.message); }
+}
+function setFilter(f) {
+  currentFilter = f;
+  ["All", "Working", "Failed"].forEach(function(k) {
+    document.getElementById("flt" + k).classList.toggle("active", k.toLowerCase() === f);
+  });
+  renderResults();
+}
+function sortBy(field) {
+  if (sortField === field) sortAsc = !sortAsc; else { sortField = field; sortAsc = true; }
+  renderResults();
+}
+function exportCsv() { window.location.href = "/api/export/csv"; }
+function renderResults() {
+  const body = document.getElementById("resultsBody");
+  const q = (document.getElementById("resSearch").value || "").trim().toLowerCase();
+  const rows = lastResults.map(function(r, i) { return { r: r, i: i }; }).filter(function(item) {
+    const r = item.r;
+    if (currentFilter === "working" && r.status !== "WORKING") return false;
+    if (currentFilter === "failed" && r.status === "WORKING") return false;
+    if (q) {
+      const hay = (r.status + " " + r.location_target + " " + r.protocol + ":" + r.port + " " + r.protocol_tweaks_name + " " + r.amneziawg_preset + " " + r.vpn_ip + " " + r.error + " " + r.check_details).toLowerCase();
+      if (hay.indexOf(q) < 0) return false;
+    }
+    return true;
+  });
+  const statusRank = { WORKING: 0, INTERFERENCE: 1, CONNECTED_NO_INTERNET: 2, TIMEOUT: 3, FAILED: 4 };
+  rows.sort(function(a, b) {
+    if (sortField === "latency_ms") {
+      const ra = statusRank[a.r.status] != null ? statusRank[a.r.status] : 9;
+      const rb = statusRank[b.r.status] != null ? statusRank[b.r.status] : 9;
+      if (ra !== rb) return ra - rb;
+    }
+    let va = a.r[sortField], vb = b.r[sortField];
+    if (va === null || va === undefined || va === "") va = sortAsc ? 1e12 : -1e12;
+    if (vb === null || vb === undefined || vb === "") vb = sortAsc ? 1e12 : -1e12;
+    if (typeof va === "string") return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+    return sortAsc ? (va - vb) : (vb - va);
+  });
+  if (!rows.length) {
+    body.innerHTML = '<tr><td colspan="11" class="muted" style="text-align:center;padding:24px;">No matching results.</td></tr>';
+    return;
+  }
+  body.innerHTML = rows.map(function(item) {
+    const r = item.r, i = item.i;
+    const lat = r.latency_ms != null ? (Math.round(r.latency_ms) + " ms") : "-";
+    const preset = r.protocol_tweaks_method === 1 ? (r.amneziawg_preset || "-") : "-";
+    const detail = r.error ? (r.error + (r.check_details ? " | " + r.check_details : "")) : r.check_details;
+    const actionBtn = r.status === "WORKING" ? '<button class="success" style="padding:4px 9px;font-size:12px;" onclick="applyAndConnect(' + i + ')">Apply &amp; Connect</button>' : "";
+    return "<tr>" +
+      '<td><span class="badge b-' + esc(r.status) + '">' + esc(r.status) + "</span></td>" +
+      "<td>" + esc(r.location_target) + "</td>" +
+      "<td><strong>" + esc(r.protocol) + ":" + esc(r.port) + "</strong></td>" +
+      "<td>" + esc(r.protocol_tweaks_name) + "</td>" +
+      "<td>" + esc(preset) + "</td>" +
+      "<td>" + (r.circumvent_censorship ? "On" : "Off") + "</td>" +
+      "<td>" + esc(r.connect_time_s) + "s</td>" +
+      "<td><strong>" + esc(lat) + "</strong></td>" +
+      "<td>" + esc(r.vpn_ip || "-") + "</td>" +
+      '<td class="muted" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" title="' + esc(detail) + '">' + esc(detail || "-") + "</td>" +
+      "<td>" + actionBtn + "</td></tr>";
+  }).join("");
+}
+async function pollState() {
+  try {
+    const s = await api("/api/scan/state");
+    const active = s.state === "running" || s.state === "paused" || s.state === "stopping";
+    document.getElementById("btnStart").disabled = active;
+    document.getElementById("btnPause").disabled = s.state !== "running";
+    document.getElementById("btnResume").disabled = s.state !== "paused";
+    document.getElementById("btnStop").disabled = !active;
+    const pill = document.getElementById("runStatePill");
+    pill.textContent = s.state.toUpperCase();
+    pill.className = "pill " + (s.state === "running" ? "ok" : (s.state === "paused" ? "warn" : (s.state === "error" ? "bad" : "")));
+    document.getElementById("backupPill").style.display = s.has_active_backup ? "inline-flex" : "none";
+    const pct = s.total > 0 ? Math.min(100, (s.completed / s.total) * 100) : 0;
+    document.getElementById("progressFill").style.width = pct.toFixed(1) + "%";
+    document.getElementById("stTested").textContent = s.completed + " / " + s.total;
+    document.getElementById("stWorking").textContent = s.counts.WORKING || 0;
+    document.getElementById("stInterf").textContent = (s.counts.INTERFERENCE || 0) + (s.counts.CONNECTED_NO_INTERNET || 0);
+    document.getElementById("stFailed").textContent = (s.counts.TIMEOUT || 0) + (s.counts.FAILED || 0);
+    document.getElementById("stRestarts").textContent = s.restart_done + " / " + s.restart_total;
+    document.getElementById("stTime").textContent = fmtTime(s.elapsed_s) + " / " + fmtTime(s.eta_s);
+    const cur = s.current_combo;
+    if (cur) {
+      const phase = cur.phase === "restarting_windscribe" ? "Restarting Windscribe for profile" : "Testing";
+      document.getElementById("currentComboText").textContent = phase + ": " + cur.location_target + " " + cur.protocol + ":" + cur.port + " — " + cur.profile_label;
+    } else if (s.error) {
+      document.getElementById("currentComboText").textContent = "Error: " + s.error;
+    } else if (s.state === "finished") {
+      document.getElementById("currentComboText").textContent = "Scan finished. Results saved to " + (s.csv_path || "results/");
+    } else {
+      document.getElementById("currentComboText").textContent = "Ready to scan.";
+    }
+    if (s.results.length !== lastResults.length) { lastResults = s.results; renderResults(); }
+    if (s.logs.length !== lastLogLen) {
+      lastLogLen = s.logs.length;
+      const box = document.getElementById("logBox");
+      box.textContent = s.logs.join("\n");
+      box.scrollTop = box.scrollHeight;
+    }
+  } catch (e) {}
+}
+refreshBootstrap();
+setInterval(pollState, 1200);
+</script>
+</body>
+</html>

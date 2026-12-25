@@ -1,0 +1,125 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  portable-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python for unit tests
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run unit tests
+        run: python -W error -m unittest discover -s tests -v
+
+      - name: Download official Python embeddable package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $index = Invoke-WebRequest -UseBasicParsing "https://www.python.org/ftp/python/"
+          function Get-LatestPatch([string]$majorMinor) {
+            $pattern = [regex]::Escape($majorMinor) + "\.\d+"
+            $found = [regex]::Matches($index.Content, $pattern) |
+              ForEach-Object { $_.Value } |
+              Sort-Object { [version]$_ } -Unique
+            if ($found) { return $found[-1] }
+            return $null
+          }
+          $version = Get-LatestPatch "3.14"
+          if (-not $version) { $version = Get-LatestPatch "3.13" }
+          if (-not $version) { throw "Could not find a Python 3.14.x or 3.13.x release on python.org" }
+
+          $file = "python-$version-embed-amd64.zip"
+          $url = "https://www.python.org/ftp/python/$version/$file"
+          Write-Host "Downloading $url"
+          Invoke-WebRequest -UseBasicParsing -Uri $url -OutFile $file
+          if (-not (Test-Path $file) -or ((Get-Item $file).Length -lt 5MB)) {
+            throw "Downloaded embeddable package looks incomplete: $file"
+          }
+          "PYTHON_EMBED_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append
+          "PYTHON_EMBED_ZIP=$file" | Out-File -FilePath $env:GITHUB_ENV -Append
+
+      - name: Build portable ZIP
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $stage = Join-Path $PWD "dist\WindscribeTester-Portable-Windows"
+          if (Test-Path "dist") { Remove-Item -Recurse -Force "dist" }
+          New-Item -ItemType Directory -Path $stage | Out-Null
+          New-Item -ItemType Directory -Path (Join-Path $stage "python") | Out-Null
+
+          $appFiles = @(
+            "app.py",
+            "cli.py",
+            "runner.py",
+            "windscribe_ctrl.py",
+            "engine_settings.py",
+            "paths.py",
+            "ui.html",
+            "Start-Windscribe-Tester.bat",
+            "README.md",
+            "LICENSE"
+          )
+          foreach ($name in $appFiles) {
+            if (-not (Test-Path $name)) { throw "Missing required file: $name" }
+            Copy-Item $name (Join-Path $stage $name)
+          }
+
+          Expand-Archive -Path $env:PYTHON_EMBED_ZIP -DestinationPath (Join-Path $stage "python") -Force
+
+          # Embeddable Python ignores PYTHONPATH; add the app folder to python*._pth.
+          Get-ChildItem (Join-Path $stage "python") -Filter "python*._pth" | ForEach-Object {
+            $lines = Get-Content $_.FullName
+            if ($lines -notcontains "..") {
+              Add-Content -Path $_.FullName -Value ".."
+            }
+          }
+
+          $zipPath = Join-Path $PWD "dist\WindscribeTester-Portable-Windows.zip"
+          if (Test-Path $zipPath) { Remove-Item -Force $zipPath }
+          Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zipPath -Force
+          Write-Host "Built $zipPath with Python $env:PYTHON_EMBED_VERSION"
+
+      - name: Smoke-test portable Python runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $stage = Join-Path $PWD "dist\WindscribeTester-Portable-Windows"
+          Push-Location $stage
+          try {
+            $py = ".\python\python.exe"
+            & $py -m py_compile app.py cli.py runner.py windscribe_ctrl.py engine_settings.py paths.py
+            if ($LASTEXITCODE -ne 0) { throw "py_compile failed" }
+            & $py cli.py --help
+            if ($LASTEXITCODE -ne 0) { throw "cli.py --help failed" }
+          }
+          finally {
+            Pop-Location
+          }
+
+      - name: Upload portable ZIP artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: WindscribeTester-Portable-Windows
+          path: dist/WindscribeTester-Portable-Windows.zip
+          if-no-files-found: error
+
+      - name: Attach ZIP to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/WindscribeTester-Portable-Windows.zip
+          generate_release_notes: true
+          fail_on_unmatched_files: true
