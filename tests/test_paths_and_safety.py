@@ -26,11 +26,11 @@ from windscribe_ctrl import discover_windscribe_cli
 class TestPortablePaths(unittest.TestCase):
     def test_source_layout_keeps_data_beside_app(self) -> None:
         root = Path(paths.__file__).resolve().parent
-        self.assertEqual(paths.app_dir(), root)
-        self.assertEqual(paths.resource_dir(), root)
-        self.assertEqual(paths.ui_html_path(), root / "ui.html")
-        self.assertEqual(paths.backups_dir(), root / "backups")
-        self.assertEqual(paths.results_dir(), root / "results")
+        self.assertEqual(paths.app_dir().resolve(), root)
+        self.assertEqual(paths.resource_dir().resolve(), root)
+        self.assertEqual(paths.ui_html_path().resolve(), (root / "ui.html").resolve())
+        self.assertEqual(paths.backups_dir().resolve(), (root / "backups").resolve())
+        self.assertEqual(paths.results_dir().resolve(), (root / "results").resolve())
         self.assertTrue(paths.ui_html_path().is_file())
 
     def test_frozen_uses_meipass_for_ui_and_exe_dir_for_data(self) -> None:
@@ -42,17 +42,21 @@ class TestPortablePaths(unittest.TestCase):
             exe_dir.mkdir()
             (meipass / "ui.html").write_text("<html></html>", encoding="utf-8")
             fake_exe = exe_dir / "WindscribeTester.exe"
+            # Compare resolved paths so Windows 8.3 short names (RUNNER~1) match
+            # the long names returned by Path.resolve().
+            meipass_resolved = meipass.resolve()
+            exe_dir_resolved = exe_dir.resolve()
 
             with patch.object(sys, "frozen", True, create=True), patch.object(
                 sys, "_MEIPASS", str(meipass), create=True
             ), patch.object(sys, "executable", str(fake_exe)):
-                self.assertEqual(paths.resource_dir(), meipass)
-                self.assertEqual(paths.ui_html_path(), meipass / "ui.html")
-                self.assertEqual(paths.app_dir(), exe_dir)
-                self.assertEqual(paths.backups_dir(), exe_dir / "backups")
-                self.assertEqual(paths.results_dir(), exe_dir / "results")
-                self.assertNotEqual(paths.backups_dir(), meipass / "backups")
-                self.assertNotEqual(paths.results_dir(), meipass / "results")
+                self.assertEqual(paths.resource_dir().resolve(), meipass_resolved)
+                self.assertEqual(paths.ui_html_path().resolve(), (meipass / "ui.html").resolve())
+                self.assertEqual(paths.app_dir().resolve(), exe_dir_resolved)
+                self.assertEqual(paths.backups_dir().resolve(), (exe_dir / "backups").resolve())
+                self.assertEqual(paths.results_dir().resolve(), (exe_dir / "results").resolve())
+                self.assertNotEqual(paths.backups_dir().resolve(), (meipass / "backups").resolve())
+                self.assertNotEqual(paths.results_dir().resolve(), (meipass / "results").resolve())
 
 
 class TestPreWriteSafetyCheck(unittest.TestCase):
