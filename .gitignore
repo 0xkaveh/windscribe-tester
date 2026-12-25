@@ -1,0 +1,9 @@
+backups/
+results/
+__pycache__/
+*.pyc
+dist/
+build/
+*.zip
+.venv/
+python/
